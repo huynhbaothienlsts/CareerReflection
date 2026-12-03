@@ -101,10 +101,10 @@ function LanguageSwitcher() {
   };
 
   return (
-    <aside className="language-switcher no-print" aria-label="Language selection">
+    <aside className="language-switcher no-print notranslate" aria-label="Language selection" translate="no">
       <div id="google_translate_element" aria-hidden="true" />
-      <button type="button" className={language === "vi" ? "active" : ""} onClick={() => setLanguage("vi")} aria-pressed={language === "vi"}>Vietnamese</button>
-      <button type="button" className={language === "en" ? "active" : ""} onClick={() => setLanguage("en")} aria-pressed={language === "en"}>English</button>
+      <button type="button" className={`notranslate${language === "vi" ? " active" : ""}`} translate="no" onClick={() => setLanguage("vi")} aria-pressed={language === "vi"}>Vietnamese</button>
+      <button type="button" className={`notranslate${language === "en" ? " active" : ""}`} translate="no" onClick={() => setLanguage("en")} aria-pressed={language === "en"}>English</button>
     </aside>
   );
 }
