@@ -36,6 +36,79 @@ const groupThemes = [
   { title: "Giải quyết khó khăn khi lựa chọn nghề nghiệp", color: "#B9A0D5", pale: "#F1EAF7", Icon: Puzzle },
 ];
 
+declare global {
+  interface Window {
+    google?: {
+      translate?: {
+        TranslateElement: new (
+          options: { pageLanguage: string; includedLanguages: string; autoDisplay: boolean },
+          elementId: string
+        ) => void;
+      };
+    };
+    careerReflectionTranslateInit?: () => void;
+  }
+}
+
+function LanguageSwitcher() {
+  const [language, setLanguageState] = useState<"vi" | "en">(() => {
+    if (typeof document === "undefined") return "vi";
+    return document.cookie.includes("googtrans=/vi/en") ? "en" : "vi";
+  });
+
+  useEffect(() => {
+    const initialize = () => {
+      if (!window.google?.translate?.TranslateElement) return;
+      const host = document.getElementById("google_translate_element");
+      if (host && !host.hasChildNodes()) {
+        new window.google.translate.TranslateElement(
+          { pageLanguage: "vi", includedLanguages: "vi,en", autoDisplay: false },
+          "google_translate_element"
+        );
+      }
+    };
+
+    window.careerReflectionTranslateInit = initialize;
+    initialize();
+
+    if (!document.getElementById("google-translate-script")) {
+      const script = document.createElement("script");
+      script.id = "google-translate-script";
+      script.src = "https://translate.google.com/translate_a/element.js?cb=careerReflectionTranslateInit";
+      script.async = true;
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      delete window.careerReflectionTranslateInit;
+    };
+  }, []);
+
+  const setLanguage = (nextLanguage: "vi" | "en") => {
+    setLanguageState(nextLanguage);
+    const select = document.querySelector<HTMLSelectElement>(".goog-te-combo");
+
+    if (select) {
+      select.value = nextLanguage;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
+
+    const value = `/vi/${nextLanguage}`;
+    document.cookie = `googtrans=${value};path=/;SameSite=Lax`;
+    document.cookie = `googtrans=${value};path=/;domain=${location.hostname};SameSite=Lax`;
+    window.location.reload();
+  };
+
+  return (
+    <aside className="language-switcher no-print" aria-label="Language selection">
+      <div id="google_translate_element" aria-hidden="true" />
+      <button type="button" className={language === "vi" ? "active" : ""} onClick={() => setLanguage("vi")} aria-pressed={language === "vi"}>Vietnamese</button>
+      <button type="button" className={language === "en" ? "active" : ""} onClick={() => setLanguage("en")} aria-pressed={language === "en"}>English</button>
+    </aside>
+  );
+}
+
 type Screen = "intro" | "guide" | "about" | "assessment" | "results";
 
 export default function CareerReflectionApp() {
@@ -117,18 +190,18 @@ export default function CareerReflectionApp() {
     if (index < tasks.length - 1) setIndex(index + 1); else setScreen("results");
   }
 
-  if (!ready) return <main className="loading">Đang mở tiến trình của bạn…</main>;
+  if (!ready) return <><LanguageSwitcher /><main className="loading">Đang mở tiến trình của bạn…</main></>;
 
-  if (screen === "about") return <AboutPage onHome={() => setScreen("intro")} onGuide={() => setScreen("guide")} onAssessment={() => setScreen("assessment")} onResults={() => setScreen("results")} />;
-  if (screen === "intro") return <Intro onStart={() => setScreen("guide")} onAbout={() => setScreen("about")} hasProgress={stats.answered + stats.skipped > 0} onResume={() => setScreen("assessment")} onResults={() => setScreen("results")} onExploreGroup={(groupIndex) => { setIndex(groupIndex * 5); setScreen("assessment"); }} />;
-  if (screen === "guide") return <Guide onBack={() => setScreen("intro")} onAbout={() => setScreen("about")} onContinue={() => setScreen("assessment")} onResults={() => setScreen("results")} />;
-  if (screen === "results") return <><Results answers={answers} fullName={fullName} onHome={() => setScreen("intro")} onAbout={() => setScreen("about")} onGuide={() => setScreen("guide")} onBack={() => setScreen("assessment")} onJump={(id) => { setIndex(tasks.findIndex((t) => t.id === id)); setScreen("assessment"); }} expanded={expanded} setExpanded={setExpanded} /><CommunityFooter /></>;
+  if (screen === "about") return <><LanguageSwitcher /><AboutPage onHome={() => setScreen("intro")} onGuide={() => setScreen("guide")} onAssessment={() => setScreen("assessment")} onResults={() => setScreen("results")} /></>;
+  if (screen === "intro") return <><LanguageSwitcher /><Intro onStart={() => setScreen("guide")} onAbout={() => setScreen("about")} hasProgress={stats.answered + stats.skipped > 0} onResume={() => setScreen("assessment")} onResults={() => setScreen("results")} onExploreGroup={(groupIndex) => { setIndex(groupIndex * 5); setScreen("assessment"); }} /></>;
+  if (screen === "guide") return <><LanguageSwitcher /><Guide onBack={() => setScreen("intro")} onAbout={() => setScreen("about")} onContinue={() => setScreen("assessment")} onResults={() => setScreen("results")} /></>;
+  if (screen === "results") return <><LanguageSwitcher /><Results answers={answers} fullName={fullName} onHome={() => setScreen("intro")} onAbout={() => setScreen("about")} onGuide={() => setScreen("guide")} onBack={() => setScreen("assessment")} onJump={(id) => { setIndex(tasks.findIndex((t) => t.id === id)); setScreen("assessment"); }} expanded={expanded} setExpanded={setExpanded} /><CommunityFooter /></>;
 
   const groupIndex = groups.indexOf(current.group);
   const groupTheme = groupThemes[groupIndex] || groupThemes[0];
   const GroupIcon = groupTheme.Icon;
   return (
-    <main className="app-shell">
+    <><LanguageSwitcher /><main className="app-shell">
       <header className="topbar no-print">
         <button className="brand brand-with-icon" onClick={() => setScreen("intro")}><span className="brand-symbol">✦</span><span>Công cụ phản tư</span></button>
         <nav className="app-nav" aria-label="Điều hướng chính">
@@ -164,7 +237,7 @@ export default function CareerReflectionApp() {
         </section>
       </section>
       <CommunityFooter />
-    </main>
+    </main></>
   );
 }
 
