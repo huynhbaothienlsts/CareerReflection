@@ -19,3 +19,13 @@ export interface Answer {
 }
 
 export type Answers = Record<string, Answer>;
+
+export type ParticipantType = "Học sinh THPT" | "Sinh viên đại học" | "";
+
+export interface ParticipantProfile {
+  type: ParticipantType;
+  highSchoolGrade: "Lớp 10" | "Lớp 11" | "Lớp 12" | "";
+  universityYear: "Năm 1" | "Năm 2" | "Năm 3" | "Năm 4" | "Năm 5 trở lên" | "";
+  universityName: string;
+  major: string;
+}
