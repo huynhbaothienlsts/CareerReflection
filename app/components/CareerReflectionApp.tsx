@@ -199,7 +199,7 @@ export default function CareerReflectionApp() {
   const current = tasks[index];
   const currentAnswer = answers[current?.id] || { updatedAt: new Date().toISOString() };
   const isAnswered = Boolean(currentAnswer.execution && currentAnswer.confidence);
-  const percent = Math.round(((stats.answered + stats.skipped) / tasks.length) * 100);
+  const percent = Math.round((stats.answered / tasks.length) * 100);
   const participantComplete = participant.type === "Học sinh THPT"
     ? Boolean(participant.highSchoolGrade)
     : participant.type === "Sinh viên đại học"
@@ -213,15 +213,7 @@ export default function CareerReflectionApp() {
   }, [index, participantComplete, storageConsent]);
 
   function updateCurrent(patch: Partial<Answer>) {
-    setAnswers((previous) => ({ ...previous, [current.id]: { ...previous[current.id], ...patch, skipped: false, updatedAt: new Date().toISOString() } }));
-  }
-
-  function skipCurrent() {
-    setAnswers((previous) => ({ ...previous, [current.id]: { updatedAt: new Date().toISOString(), skipped: true } }));
-    if (index < tasks.length - 1) {
-      shouldScrollToTask.current = true;
-      setIndex(index + 1);
-    } else setScreen("results");
+    setAnswers((previous) => ({ ...previous, [current.id]: { ...previous[current.id], ...patch, updatedAt: new Date().toISOString() } }));
   }
 
   function changeParticipantType(type: ParticipantType) {
@@ -249,7 +241,7 @@ export default function CareerReflectionApp() {
   if (!ready) return <><LanguageSwitcher /><main className="loading">Đang mở tiến trình của bạn…</main></>;
 
   if (screen === "about") return <><LanguageSwitcher /><AboutPage onHome={() => setScreen("intro")} onGuide={() => setScreen("guide")} onAssessment={() => setScreen("assessment")} onResults={() => setScreen("results")} /></>;
-  if (screen === "intro") return <><LanguageSwitcher /><Intro onStart={() => setScreen("guide")} onAbout={() => setScreen("about")} hasProgress={stats.answered + stats.skipped > 0} onResume={() => setScreen("assessment")} onResults={() => setScreen("results")} onExploreGroup={(groupIndex) => { setIndex(groupIndex * 5); setScreen("assessment"); }} /></>;
+  if (screen === "intro") return <><LanguageSwitcher /><Intro onStart={() => setScreen("guide")} onAbout={() => setScreen("about")} hasProgress={stats.answered > 0} onResume={() => setScreen("assessment")} onResults={() => setScreen("results")} onExploreGroup={(groupIndex) => { setIndex(groupIndex * 5); setScreen("assessment"); }} /></>;
   if (screen === "guide") return <><LanguageSwitcher /><Guide onBack={() => setScreen("intro")} onAbout={() => setScreen("about")} onContinue={() => setScreen("assessment")} onResults={() => setScreen("results")} /></>;
   if (screen === "results") return <><LanguageSwitcher /><Results answers={answers} fullName={fullName} participant={participant} submitCompleted={submissionRequested && completedAll && storageConsent && participantComplete} onHome={() => setScreen("intro")} onAbout={() => setScreen("about")} onGuide={() => setScreen("guide")} onBack={() => setScreen("assessment")} onJump={(id) => { setIndex(tasks.findIndex((t) => t.id === id)); setScreen("assessment"); }} expanded={expanded} setExpanded={setExpanded} /><CommunityFooter /></>;
 
@@ -272,13 +264,13 @@ export default function CareerReflectionApp() {
       <section className="assessment-layout">
         <aside className="steps" aria-label="Tiến trình 5 nhóm">
           <p className="eyebrow">Tiến trình của bạn</p>
-          <strong>{stats.answered + stats.skipped}/25 nhiệm vụ</strong>
+          <strong>{stats.answered}/25 nhiệm vụ</strong>
           <div className="progress"><span style={{ width: `${percent}%` }} /></div>
           <ol>{groups.map((g, i) => <li key={g} className={i === groupIndex ? "active" : i < groupIndex ? "complete" : ""}><span>{i < groupIndex ? "✓" : i + 1}</span><button onClick={() => setIndex(tasks.findIndex((t) => t.group === g))}>{g}</button></li>)}</ol>
           <button className="text-button" onClick={() => setScreen("results")}>Xem kết quả hiện tại</button>
         </aside>
         <section className="question-area">
-          <div className="mobile-progress no-print"><span>Nhóm {groupIndex + 1}/5</span><strong>{stats.answered + stats.skipped}/25</strong><div className="progress"><span style={{ width: `${percent}%` }} /></div></div>
+          <div className="mobile-progress no-print"><span>Nhóm {groupIndex + 1}/5</span><strong>{stats.answered}/25</strong><div className="progress"><span style={{ width: `${percent}%` }} /></div></div>
           <section className="participant-card" aria-labelledby="participant-heading">
             <div className="participant-heading"><div><p className="eyebrow">Thông tin người tham gia</p><h1 id="participant-heading">Trước khi bắt đầu</h1></div><span className={storageConsent ? "consent-status accepted" : "consent-status"}>{storageConsent ? "✓ Đã đồng ý" : "Cần xác nhận"}</span></div>
             <div className="participant-fields">
@@ -308,7 +300,7 @@ export default function CareerReflectionApp() {
             <fieldset><legend>Bạn đã từng làm việc này chưa?</legend><div className="choice-grid three">{executions.map((value) => <label key={value} className={currentAnswer.execution === value ? "selected" : ""}><input type="radio" name="execution" checked={currentAnswer.execution === value} onChange={() => updateCurrent({ execution: value })}/><span>{value}</span></label>)}</div></fieldset>
             <fieldset><legend>Nếu cần làm việc này, bạn cảm thấy mình tự tin đến mức nào?</legend><div className="choice-grid five">{confidenceLabels.map((label, i) => <label key={label} className={currentAnswer.confidence === i + 1 ? "selected" : ""}><input type="radio" name="confidence" checked={currentAnswer.confidence === i + 1} onChange={() => updateCurrent({ confidence: i + 1 })}/><b>{i + 1}</b><span>{label}</span></label>)}</div></fieldset>
             {(currentAnswer.execution === "Chưa thực hiện" || (currentAnswer.execution === "Đã thực hiện một phần" && (currentAnswer.confidence || 5) <= 2)) && <details className="obstacle"><summary>Nếu muốn, bạn có thể chia sẻ khó khăn đang gặp</summary><p>Câu trả lời này là tự nguyện và không được dùng để đánh giá nguyên nhân</p><select value={currentAnswer.obstacle || ""} onChange={(e) => updateCurrent({ obstacle: e.target.value })}><option value="">Chọn một phương án (không bắt buộc)</option>{obstacles.map((o) => <option key={o}>{o}</option>)}</select></details>}
-            <div className="card-actions"><button className="secondary" disabled={index === 0} onClick={() => { setIndex(index - 1); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Quay lại</button><button className="skip" onClick={skipCurrent}>Bỏ qua lúc này</button><button className="primary" disabled={!isAnswered} onClick={finishCurrentTask}>{index === tasks.length - 1 ? (completedAll ? "Hoàn thành và gửi" : "Xem kết quả") : "Tiếp theo"}</button></div>
+            <div className="card-actions"><button className="secondary" disabled={index === 0} onClick={() => { setIndex(index - 1); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Quay lại</button><button className="primary" disabled={!isAnswered} onClick={finishCurrentTask}>{index === tasks.length - 1 ? (completedAll ? "Hoàn thành và gửi" : "Xem kết quả") : "Tiếp theo"}</button></div>
           </article>
           </div>}
         </section>
@@ -563,7 +555,7 @@ function Results({ answers, fullName, participant, submitCompleted, onHome, onAb
     <section className="results-section group-results"><div className="results-section-heading"><p className="eyebrow">Tổng quan</p><h2>Năm nhóm nhiệm vụ</h2><p>Tiến độ phản hồi và mức tự tin được trình bày riêng để tránh tạo cảm giác chấm điểm.</p></div><div className="result-group-grid">{byGroup.map((group)=>{const theme=groupThemes[group.index];const Icon=theme.Icon;const key=`group-summary-${group.index}`;return <article key={group.name} style={{"--group-color":theme.color,"--group-pale":theme.pale} as CSSProperties}><div className="result-group-icon"><Icon aria-hidden="true"/></div><span>Nhóm {group.index+1}</span><h3>{theme.title}</h3><p><strong>{group.answered}/5</strong> nhiệm vụ đã phản hồi</p><p className="confidence-note">{group.confidence===null?"Chưa đủ dữ liệu về mức tự tin":`Mức tự tin tự đánh giá trung bình: ${group.confidence.toFixed(1)}/5`}</p><button className="text-button no-print" onClick={()=>setExpanded(expanded===key?null:key)}>{expanded===key?"Thu gọn":"Xem chi tiết"}</button>{expanded===key&&<div className="group-quick-list">{group.tasks.map(task=><button key={task.id} onClick={()=>onJump(task.id)}><span>{task.id}</span>{task.title}</button>)}</div>}</article>})}</div></section>
     <section className="results-section priority-results"><div className="results-section-heading"><p className="eyebrow">Gợi ý ưu tiên</p><h2>Bạn có thể bắt đầu từ đây</h2><p>Các nhiệm vụ dưới đây được chọn từ câu trả lời, mức tự tin, mức ưu tiên và quan hệ phụ thuộc hiện có. Bạn có thể chọn hướng khác nếu phù hợp hơn.</p></div>{priorities.length?<div className="priority-list">{priorities.map((task,index)=><PriorityCard key={task.id} task={task} answer={answers[task.id]} rank={index+1} expanded={expanded===`priority-${task.id}`} onToggle={()=>setExpanded(expanded===`priority-${task.id}`?null:`priority-${task.id}`)} onDone={()=>onJump(task.id)}/>)}</div>:<div className="empty-suggestion"><Lightbulb aria-hidden="true"/><h3>Chưa có gợi ý phù hợp</h3><p>Hãy phản hồi ít nhất một nhiệm vụ để hệ thống có cơ sở đề xuất bước tiếp theo.</p><button className="primary no-print" onClick={onBack}>Tiếp tục trả lời</button></div>}</section>
     <section className="results-section explore-results"><div className="results-section-heading"><p className="eyebrow">Tự chọn hướng đi</p><h2>Khám phá thêm</h2><p>Mở một nhóm khi bạn muốn xem các nhiệm vụ khác. Bạn không cần thực hiện theo thứ tự.</p></div><div className="explore-groups">{byGroup.map((group)=>{const key=`explore-${group.index}`;const theme=groupThemes[group.index];return <article key={group.name} style={{"--group-color":theme.color,"--group-pale":theme.pale} as CSSProperties}><button className="explore-group-toggle" onClick={()=>setExpanded(expanded===key?null:key)} aria-expanded={expanded===key}><span><b>0{group.index+1}</b>{theme.title}</span><i>{expanded===key?"−":"+"}</i></button>{expanded===key&&<div className="explore-task-list">{group.tasks.map(task=>{const answer=answers[task.id];return <button key={task.id} onClick={()=>onJump(task.id)}><span>{task.id}</span><strong>{task.title}</strong><em>{taskStatus(answer)}</em></button>})}</div>}</article>})}</div></section>
-    <SaveResponses enabled={submitCompleted} answers={answers} fullName={fullName} participant={participant} tasks={tasks} ruleVersion={String(RULE_VERSION)} />
+    <SaveResponses enabled={submitCompleted} answers={answers} fullName={fullName} participant={participant} tasks={tasks} />
     <section className="results-next no-print"><div><p className="eyebrow">Bước tiếp theo</p><h2>Bạn muốn làm gì tiếp?</h2></div><div><button className="secondary" onClick={onBack}>Xem lại câu trả lời</button><button className="secondary" onClick={()=>priorities[0]?onJump(priorities[0].id):onBack()}>Tiếp tục thực hiện nhiệm vụ</button><button className="primary" onClick={exportPdf}>Xuất PDF</button></div></section>
     <footer className="result-footer no-print">Phiên bản quy tắc {RULE_VERSION}</footer>
   </main>;

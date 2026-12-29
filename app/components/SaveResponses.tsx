@@ -40,13 +40,12 @@ function receipt(id: string): Promise<boolean> {
   });
 }
 
-export default function SaveResponses({ enabled, answers, fullName, participant, tasks, ruleVersion }: {
+export default function SaveResponses({ enabled, answers, fullName, participant, tasks }: {
   enabled: boolean;
   answers: Answers;
   fullName: string;
   participant: ParticipantProfile;
   tasks: Task[];
-  ruleVersion: string;
 }) {
   const [state, setState] = useState<SubmissionState>("idle");
   const [message, setMessage] = useState("");
@@ -57,16 +56,14 @@ export default function SaveResponses({ enabled, answers, fullName, participant,
       id: String(task.id),
       execution: answer?.execution || "",
       confidence: answer?.confidence ?? null,
-      obstacle: answer?.obstacle || "",
-      skipped: answer?.skipped === true
+      obstacle: answer?.obstacle || ""
     };
   }), [answers, tasks]);
   const signature = useMemo(() => JSON.stringify({
     fullName: fullName.trim() || "Người dùng chọn không ghi",
     participant,
-    ruleVersion,
     answers: choices
-  }), [choices, fullName, participant, ruleVersion]);
+  }), [choices, fullName, participant]);
 
   useEffect(() => {
     if (!enabled || sending.current) return;
@@ -98,9 +95,6 @@ export default function SaveResponses({ enabled, answers, fullName, participant,
           id: attempt.id,
           fullName: fullName.trim() || "Người dùng chọn không ghi",
           participant,
-          ruleVersion,
-          consent: true,
-          consentVersion: "responses-v2",
           answers: choices
         });
 
@@ -142,7 +136,7 @@ export default function SaveResponses({ enabled, answers, fullName, participant,
     };
 
     void send();
-  }, [choices, enabled, fullName, participant, ruleVersion, signature]);
+  }, [choices, enabled, fullName, participant, signature]);
 
   if (!enabled || state === "idle") return null;
   return (

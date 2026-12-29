@@ -1,6 +1,5 @@
 const SPREADSHEET_ID = "1Pz10URPZq3egiTeA1WtHVw062WDB2SurD8IJ0315pXg";
 const SHEET_NAME = "UserResponses";
-const CONSENT_VERSION = "responses-v2";
 
 const TASK_IDS = [
   "1.1", "1.2", "1.3", "1.4", "1.5",
@@ -20,14 +19,25 @@ function setupResponses() {
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) sheet = spreadsheet.insertSheet(SHEET_NAME);
 
-  const headers = ["submission_id", "received_at", "full_name", "rule_version", "consent_version"];
+  // Remove columns from the previous schema while preserving all remaining data.
+  if (sheet.getLastColumn() > 0 && sheet.getLastRow() > 0) {
+    const oldHeaders = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const obsolete = oldHeaders
+      .map((header, index) => ({ header: String(header), index: index + 1 }))
+      .filter(({ header }) => header === "rule_version" || header === "consent_version" || header === "skipped_count" || header.endsWith("_skipped"))
+      .map(({ index }) => index)
+      .sort((a, b) => b - a);
+    for (const column of obsolete) sheet.deleteColumn(column);
+  }
+
+  const headers = ["submission_id", "received_at", "full_name"];
   for (const id of TASK_IDS) {
     const prefix = "T" + id.replace(".", "_");
-    headers.push(prefix + "_id", prefix + "_execution", prefix + "_confidence", prefix + "_obstacle", prefix + "_skipped");
+    headers.push(prefix + "_id", prefix + "_execution", prefix + "_confidence", prefix + "_obstacle");
   }
   // Các cột mới được thêm ở cuối để không làm lệch dữ liệu đã lưu trước đây.
   headers.push(
-    "answered_count", "skipped_count", "is_complete",
+    "answered_count", "is_complete",
     "participant_type", "high_school_grade", "university_year", "university_name", "major"
   );
 
@@ -83,7 +93,6 @@ function validateAnswer_(answer, expectedId) {
   if (!ALLOWED_EXECUTIONS.includes(answer.execution)) throw new Error("Invalid execution: " + expectedId);
   if (!Number.isInteger(answer.confidence) || answer.confidence < 1 || answer.confidence > 5) throw new Error("Invalid confidence: " + expectedId);
   if (typeof answer.obstacle !== "string" || answer.obstacle.length > 1000) throw new Error("Invalid obstacle: " + expectedId);
-  if (answer.skipped !== false) throw new Error("Completed submissions cannot contain skipped tasks");
 }
 
 function doPost(e) {
@@ -94,9 +103,7 @@ function doPost(e) {
     const payload = JSON.parse(raw);
 
     if (!validId_(payload.id)) throw new Error("Invalid submission ID");
-    if (payload.consent !== true || payload.consentVersion !== CONSENT_VERSION) throw new Error("Invalid consent");
     if (typeof payload.fullName !== "string" || !payload.fullName.trim()) throw new Error("Invalid full name value");
-    if (typeof payload.ruleVersion !== "string") throw new Error("Invalid rule version");
     validateParticipant_(payload.participant);
     if (!Array.isArray(payload.answers) || payload.answers.length !== TASK_IDS.length) throw new Error("Expected 25 tasks");
 
@@ -110,8 +117,6 @@ function doPost(e) {
       payload.id,
       new Date(),
       text_(payload.fullName.trim(), 80),
-      text_(payload.ruleVersion, 100),
-      CONSENT_VERSION
     ];
 
     let answeredCount = 0;
@@ -124,7 +129,6 @@ function doPost(e) {
         text_(answer.execution, 50),
         answer.confidence,
         text_(answer.obstacle, 1000),
-        false
       );
     }
     if (answerMap.size !== TASK_IDS.length || answeredCount !== TASK_IDS.length) throw new Error("Submission is incomplete");
@@ -132,7 +136,6 @@ function doPost(e) {
     const participant = payload.participant;
     row.push(
       answeredCount,
-      0,
       true,
       text_(participant.type, 50),
       text_(participant.type === "Học sinh THPT" ? participant.highSchoolGrade : "", 30),
