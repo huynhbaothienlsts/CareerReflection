@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import SaveResponses from "./SaveResponses";
 import { ChartNoAxesCombined, CheckCircle2, ClipboardCheck, Clock3, Compass, Lightbulb, Puzzle, Route, Scale, SearchCheck, ShieldCheck, UserRoundSearch, X } from "lucide-react";
@@ -128,6 +128,8 @@ export default function CareerReflectionApp() {
   const [submissionRequested, setSubmissionRequested] = useState(false);
   const [ready, setReady] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const taskCardRef = useRef<HTMLElement | null>(null);
+  const shouldScrollToTask = useRef(false);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -204,13 +206,22 @@ export default function CareerReflectionApp() {
       ? Boolean(participant.universityYear && participant.universityName.trim() && participant.major.trim())
       : false;
 
+  useEffect(() => {
+    if (!shouldScrollToTask.current || !storageConsent || !participantComplete) return;
+    shouldScrollToTask.current = false;
+    requestAnimationFrame(() => taskCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, [index, participantComplete, storageConsent]);
+
   function updateCurrent(patch: Partial<Answer>) {
     setAnswers((previous) => ({ ...previous, [current.id]: { ...previous[current.id], ...patch, skipped: false, updatedAt: new Date().toISOString() } }));
   }
 
   function skipCurrent() {
     setAnswers((previous) => ({ ...previous, [current.id]: { updatedAt: new Date().toISOString(), skipped: true } }));
-    if (index < tasks.length - 1) setIndex(index + 1); else setScreen("results");
+    if (index < tasks.length - 1) {
+      shouldScrollToTask.current = true;
+      setIndex(index + 1);
+    } else setScreen("results");
   }
 
   function changeParticipantType(type: ParticipantType) {
@@ -227,8 +238,8 @@ export default function CareerReflectionApp() {
 
   function finishCurrentTask() {
     if (index < tasks.length - 1) {
+      shouldScrollToTask.current = true;
       setIndex(index + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     if (completedAll && storageConsent && participantComplete) setSubmissionRequested(true);
@@ -290,7 +301,7 @@ export default function CareerReflectionApp() {
           </section>
           {storageConsent && participantComplete && <div className="assessment-questions">
           <div className="group-heading group-heading-themed" style={{ "--group-color": groupTheme.color, "--group-pale": groupTheme.pale } as CSSProperties}><div className="group-heading-icon"><GroupIcon aria-hidden="true" /></div><div><p className="eyebrow">Nhóm {groupIndex + 1} · {current.group}</p><h1>{groupTheme.title}</h1><strong>{current.groupGoal}</strong><p>Mỗi lựa chọn chỉ đúng với thời điểm hiện tại, bạn có thể quay lại và thay đổi bất cứ lúc nào.</p></div></div>
-          <article className="task-card" key={current.id}>
+          <article className="task-card" key={current.id} ref={taskCardRef}>
             <div className="task-number">Nhiệm vụ {current.id} · {index + 1}/25</div>
             <h2>{current.title}</h2>
             {current.example && <div className="example"><span>Ví dụ</span><p>{current.example}</p></div>}

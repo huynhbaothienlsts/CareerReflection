@@ -166,3 +166,4 @@ button,input,select,summary,[tabindex]{-webkit-tap-highlight-color:transparent}b
 @media(max-width:650px){.participant-card{padding:20px 16px;border-radius:21px}.participant-heading{display:grid;gap:12px}.consent-status{width:max-content}.segmented-options,.segmented-options.three,.segmented-options.university-years,.short-answer-grid{grid-template-columns:1fr}.storage-notice{grid-template-columns:38px 1fr;padding:16px}.storage-notice svg{width:38px;height:38px;padding:8px}.consent-action{align-items:stretch;flex-direction:column}.consent-action button{width:100%}.submission-toast{left:12px;right:12px;bottom:12px;grid-template-columns:32px 1fr}}
 
 @media(prefers-reduced-motion:reduce){.participant-card,.conditional-fields,.consent-confirmation,.assessment-questions,.submission-toast,.task-card{animation:none!important}.submission-toast.sending>span{animation:none!important}}
+.task-card{scroll-margin-top:96px}
